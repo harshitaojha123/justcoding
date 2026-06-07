@@ -1,4 +1,47 @@
-name: 🐞 Bug Report
+    assert.ok(!isNaN(value.valueOf()))
+  
+      at castDate (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\cast\date.js:13:12)
+      at SchemaDate.cast (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schema\date.js:377:12)
+      at SchemaType.applySetters (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schemaType.js:1288:12)
+      at model.$set (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\document.js:1448:22)
+      at model.$set (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\document.js:1142:16)
+      at model.Document (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\document.js:178:12)
+      at model.Model (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\model.js:127:12)
+      at new model (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\model.js:4865:15)
+      at executionHistorySchema.statics.recordExecution (file:///C:/Users/ojhah/JustCoding/server/models/ExecutionHistory.js:91:23)
+      at file:///C:/Users/ojhah/JustCoding/server/index.js:550:28 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '=='
+  },
+  valueType: 'Date'
+},
+roomId: ValidatorError: Path `roomId` is required.
+    at validate (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schemaType.js:1443:13)
+    at SchemaType.doValidate (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schemaType.js:1427:7)
+    at C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\document.js:3126:18
+    at process.processTicksAndRejections (node:internal/process/task_queues:77:11) {
+  properties: [Object],
+  kind: 'required',
+  path: 'roomId',
+  value: undefined,
+  reason: undefined,
+  [Symbol(mongoose#validatorError)]: true
+},
+userId: ValidatorError: Path `userId` is required.
+    at validate (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schemaType.js:1443:13)
+    at SchemaType.doValidate (C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\schemaType.js:1427:7)
+    at C:\Users\ojhah\JustCoding\server\node_modules\mongoose\lib\document.js:3126:18
+    at process.processTicksAndRejections (node:internal/process/task_queues:77:11) {
+  properties: [Object],
+  kind: 'required',
+  path: 'userId',
+  value: undefined,
+  reason: undefined,
+  [Symbol(mongoose#validatorError)]: true
+}name: 🐞 Bug Report
 description: Report bugs, errors, or unexpected behavior
 title: '[BUG] '
 labels: ['bug', 'triage']

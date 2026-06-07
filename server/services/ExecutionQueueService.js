@@ -174,134 +174,146 @@ class ExecutionQueueService {
    * Execute code with queueing and locking mechanism
    */
   static async executeCode(options) {
-    const {
-      roomId,
-      userId,
-      username,
-      code,
-      language,
-      stdin = '',
-      correlationId,
-      priority = 0, // Higher priority executes first
-      timeout = 10000
-    } = options;
+  const {
+    roomId,
+    userId,
+    username,
+    code,
+    language,
+    stdin = '',
+    correlationId,
+    priority = 0,
+    timeout = 10000
+  } = options;
 
-    // Validate inputs
-    if (!code || !language) {
-      throw new Error('Missing required fields: code and language');
-    }
-
-    if (code.length > 10000) {
-      throw new Error('Code too long. Maximum 10,000 characters allowed.');
-    }
-
-    if (stdin && stdin.length > 1000) {
-      throw new Error('Input too long. Maximum 1,000 characters allowed.');
-    }
-
-    const langInfo = languageMap[language];
-    if (!langInfo) {
-      throw new Error(`Unsupported language: ${language}`);
-    }
-
-    const executionId = correlationId || `exec-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const startTime = Date.now();
-
-    logger.info('Execution request', {
-      executionId,
-      roomId,
-      userId,
-      language,
-      codeLength: code.length,
-      priority
-    });
-
-    // Acquire lock for this room
-    const lockValue = await this.acquireLock(roomId, 5000);
-    if (!lockValue) {
-      throw new Error('Could not acquire execution lock. Room is busy with another execution.');
-    }
-
-    try {
-      // Execute code via Piston API
-      const response = await axios.post(
-        'https://emkc.org/api/v2/piston/execute',
-        {
-          language,
-          version: langInfo.version,
-          stdin: stdin || '',
-          files: [{ name: `main.${langInfo.ext}`, content: code }],
-        },
-        {
-          timeout: timeout,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      ).catch(err => {
-        if (err.code === 'ECONNABORTED') {
-          throw new Error('Execution timeout. Code took too long to execute.');
-        }
-        if (err.response?.status === 429) {
-          throw new Error('Rate limit exceeded. Please wait a moment before executing again.');
-        }
-        throw new Error('Code execution service unavailable. Please try again.');
-      });
-
-      const output = response.data.run.stdout || response.data.run.stderr || "No output";
-      const executionTime = Date.now() - startTime;
-
-      const result = {
-        success: true,
-        executionId,
-        userId,
-        username,
-        roomId,
-        output: output.substring(0, 5000), // Limit output size
-        language,
-        executionTime,
-        timestamp: new Date().toISOString(),
-        correlationId
-      };
-
-      logger.info('Execution successful', {
-        executionId,
-        roomId,
-        userId,
-        executionTime,
-        outputLength: output.length
-      });
-
-      return result;
-    } catch (error) {
-      const executionTime = Date.now() - startTime;
-      
-      logger.error('Execution failed', {
-        executionId,
-        roomId,
-        userId,
-        error: error.message,
-        executionTime
-      });
-
-      return {
-        success: false,
-        executionId,
-        userId,
-        username,
-        roomId,
-        error: error.message,
-        language,
-        executionTime,
-        timestamp: new Date().toISOString(),
-        correlationId
-      };
-    } finally {
-      // Always release the lock
-      await this.releaseLock(roomId, lockValue);
-    }
+  if (!code || !language) {
+    throw new Error(
+      'Missing required fields: code and language'
+    );
   }
 
+  if (code.length > 10000) {
+    throw new Error(
+      'Code too long'
+    );
+  }
+
+  const langInfo =
+    languageMap[language];
+
+  if (!langInfo) {
+    throw new Error(
+      `Unsupported language: ${language}`
+    );
+  }
+
+  const executionId =
+    correlationId ||
+    `exec-${Date.now()}`;
+
+  const startTime =
+    Date.now();
+
+  const lockValue =
+    await this.acquireLock(
+      roomId,
+      5000
+    );
+
+  if (!lockValue) {
+    throw new Error(
+      'Room busy'
+    );
+  }
+
+
+  try {
+    const PISTON_URL = process.env.PISTON_URL || 'https://emkc.org/api/v2/piston/execute';
+    const PISTON_KEY = process.env.PISTON_KEY || process.env.PISTON_TOKEN || null;
+
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+
+    if (PISTON_KEY) {
+      headers['Authorization'] = `Bearer ${PISTON_KEY}`;
+    }
+
+    const response = await axios.post(
+      PISTON_URL,
+      {
+        language,
+        version: langInfo.version,
+        stdin: stdin || '',
+        files: [
+          {
+            name: `main.${langInfo.ext}`,
+            content: code
+          }
+        ]
+      },
+      {
+        timeout: timeout,
+        headers
+      }
+    );
+
+    const output =
+      response.data?.run?.stdout ||
+      response.data?.run?.stderr ||
+      response.data?.output ||
+      'No output';
+
+    const executionTime = Date.now() - startTime;
+
+    return {
+      success: true,
+      executionId,
+      userId,
+      username,
+      roomId,
+      code,
+      language,
+      stdin,
+      output,
+      executionTime,
+      timestamp: new Date().toISOString(),
+      correlationId
+    };
+  } catch (error) {
+    // Normalize error and always return the same fields so downstream
+    // persistence doesn't fail due to missing required values
+    logger.error('PISTON ERROR', { message: error.message, code: error.code, status: error.response?.status });
+
+    const executionTime = Date.now() - startTime;
+
+    return {
+      success: false,
+      executionId,
+      userId,
+      username,
+      roomId,
+      code,
+      language,
+      stdin,
+      output: '',
+      error: error.response?.data?.message || error.message,
+      executionTime,
+      timestamp: new Date().toISOString(),
+      correlationId
+    };
+  }
+
+  finally{
+
+    await this.releaseLock(
+      roomId,
+      lockValue
+    );
+
+  }
+
+}
   /**
    * Add execution to queue (for future Bull integration)
    */

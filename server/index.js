@@ -33,6 +33,8 @@ import { BadRequestError, ExternalServiceError } from './utils/ErrorResponse.js'
 
 // Setup uncaught exception handler early
 setupUncaughtExceptionHandler();
+// Setup unhandled promise rejection handler to gracefully shutdown server
+// (will be initialized once server is created below)
 
 import {
   generalLimiter,
@@ -650,6 +652,9 @@ server.listen(PORT, () => {
   console.log(`🚀 JustCoding Server running on port ${PORT}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
 });
+
+// After server starts, ensure unhandledRejection handling closes the server
+setupUnhandledRejectionHandler(server);
 
 export { app, server, io };
 

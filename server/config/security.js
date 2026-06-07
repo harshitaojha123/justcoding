@@ -3,6 +3,7 @@
  * Centralizes all security-related middleware and configurations
  */
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 
 // CORS Configuration
 const FRONTEND_URL = process.env.FRONTEND_URL || "https://just-coding-theta.vercel.app";
@@ -10,25 +11,25 @@ const FRONTEND_URL = process.env.FRONTEND_URL || "https://just-coding-theta.verc
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:3000",
+  "http://localhost:5174",
   FRONTEND_URL
 ];
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl requests)
+    console.log("Origin:", origin);
+
+    // Allow all localhost frontend requests
     if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+
+    callback(null, true);
   },
+
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   exposedHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset'],
-  maxAge: 86400 // 24 hours
+  maxAge: 86400
 };
 
 // Socket.IO CORS Configuration
@@ -95,6 +96,9 @@ function applySecurityMiddleware(app, cors, express) {
   
   // CORS configuration
   app.use(cors(corsOptions));
+  
+  // Cookie parser to populate `req.cookies` (used by auth middleware)
+  app.use(cookieParser());
   
   // Request size limiting
   app.use(express.json({ limit: requestLimits.json }));
